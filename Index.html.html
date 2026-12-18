@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Doko Kasse" />
+  <meta name="theme-color" content="#0b1f17" />
+  <title>Doko Kasse – Doppelkopf Abrechnung</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-1: #133528;
+      --bg-2: #0b1f17;
+      --bg-3: #07130e;
+      --card: rgba(16, 40, 31, 0.85);
+      --card-strong: rgba(10, 26, 20, 0.96);
+      --border: rgba(255, 255, 255, 0.10);
+      --text: #f3f7f5;
+      --muted: rgba(215, 235, 226, 0.68);
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.18);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.20);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.18);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.18);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top center, var(--bg-1) 0%, var(--bg-2) 55%, var(--bg-3) 100%);
+      background-attachment: fixed;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    body {
+      padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #10b981, #0f766e);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      user-select: none;
+      box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.15);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .badge-ok {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+
+    .badge-err {
+      background: var(--rose-soft);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .btn-undo {
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .btn-undo:disabled {
+      opacity: 0.38;
+      pointer-events: none;
+    }
+
+    /* Players Grid */
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (min-width: 600px) {
+      .players-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .players-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    .player-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .player-card.paused {
+      opacity: 0.52;
+    }
+
+    .player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .player-name {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pause-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.8);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .player-balance {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .delta-pill {
+      display: inline-flex;
+      width: fit-content;
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .delta-pos {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+
+    .delta-neg {
+      background: var(--rose-soft);
+      border-color: rgba(244, 63, 94, 0.35);
+      color: #fda4af;
+    }
+
+    .delta-zero {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: var(--muted);
+    }
+
+    /* Section Header */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6ee7b7;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Mode Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.32);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .tab-btn {
+      padding: 10px 6px;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .tab-btn.active-normal,
+    .tab-btn.active-solo {
+      background: var(--emerald-dark);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .tab-btn.active-strafe {
+      background: #e11d48;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Solo outcome toggle */
+    .solo-toggle {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.26);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .solo-btn {
+      padding: 9px 8px;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .solo-btn.active-won {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .solo-btn.active-lost {
+      background: var(--rose-soft);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+    }
+
+    /* Active Players (for 5/6) */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip-btn {
+      padding: 8px 12px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+    }
+
+    .chip-btn.selected {
+      background: var(--emerald);
+      border-color: #6ee7b7;
+      color: #052e16;
+    }
+
+    /* Winner selection buttons */
+    .winner-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (min-width: 560px) {
+      .winner-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .winner-btn {
+      padding: 13px 8px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .winner-btn.selected-win {
+      background: var(--emerald);
+      border-color: #a7f3d0;
+      color: #042f1e;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    }
+
+    .winner-btn.selected-lose {
+      background: var(--rose);
+      border-color: #fecdd3;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(244, 63, 94, 0.35);
+    }
+
+    /* Bock toggle */
+    .bock-btn {
+      padding: 7px 11px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--muted);
+    }
+
+    .bock-btn.active {
+      background: var(--amber);
+      border-color: #fef08a;
+      color: #1f1600;
+      box-shadow: 0 3px 12px rgba(251, 191, 36, 0.35);
+    }
+
+    /* Quick Amounts Grid (11 values, zero horizontal scroll) */
+    .amount-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    @media (min-width: 560px) {
+      .amount-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+    }
+
+    .amt-btn {
+      padding: 11px 4px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .amt-btn.recommended {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #d1fae5;
+    }
+
+    .amt-btn.selected {
+      background: var(--emerald-dark);
+      border-color: #6ee7b7;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.45);
+    }
+
+    /* Custom amount & preview */
+    .input-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    @media (min-width: 520px) {
+      .input-row {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+
+    .input-wrap {
+      position: relative;
+      flex: 1;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 11px 34px 11px 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+    }
+
+    .input-unit {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.5);
+      pointer-events: none;
+    }
+
+    .preview-box {
+      flex: 1.15;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .btn-book {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 15px;
+      background: linear-gradient(90deg, #10b981, #14b8a6);
+      color: #032217;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+    }
+
+    .btn-book-pill {
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(0, 0, 0, 0.16);
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+
+    /* History */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 12px;
+    }
+
+    .history-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .tag {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .tag-normal { background: rgba(255, 255, 255, 0.12); color: #f3f7f5; }
+    .tag-solo { background: var(--sky-soft); color: #7dd3fc; }
+    .tag-strafe { background: var(--rose-soft); color: #fda4af; }
+    .tag-bock { background: var(--amber-soft); color: #fde68a; }
+
+    .btn-del {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    /* Sticky Footer */
+    .footer-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: var(--card-strong);
+      border-top: 1px solid var(--border);
+      padding: 10px calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    }
+
+    .footer-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-footer-primary {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: var(--emerald-dark);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .btn-footer-reset {
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fda4af;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.78);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+
+    @media (min-width: 560px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #0d241b;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px 24px 0 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    @media (min-width: 560px) {
+      .modal-sheet {
+        border-radius: 24px;
+      }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .btn-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .settlement-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 14px;
+    }
+
+    .transfer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--amber-soft);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      font-size: 14px;
+    }
+
+    .name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .name-idx {
+      width: 22px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #6ee7b7;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(16px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      background: #34d399;
+      color: #032217;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .toast.error {
+      background: #f43f5e;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="card header">
+      <div class="brand">
+        <div class="logo">♣</div>
+        <div>
+          <h1>Doko Kasse</h1>
+          <p class="subtitle" id="headerSubtitle">0 Spiele • Startgeld 3,00 €</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div id="checksumBadge" class="badge badge-ok tabular">
+          <span class="dot"></span>
+          <span>Summe: 12,00 € (OK)</span>
+        </div>
+        <button id="openSettingsBtn" type="button" class="btn-ghost">Spieler & Setup</button>
+      </div>
+    </header>
+
+    <!-- Live Spielerkarten -->
+    <section id="playersGrid" class="players-grid cols-4" aria-label="Kontostände"></section>
+
+    <!-- Buchungs-Bereich -->
+    <section class="card">
+      <div class="section-head">
+        <h2 class="section-title">Neues Spiel buchen</h2>
+        <button id="undoBtn" type="button" class="btn-undo" disabled>↩ Letztes rückgängig</button>
+      </div>
+
+      <div class="stack">
+        <!-- 3 Modi -->
+        <div class="tabs">
+          <button type="button" class="tab-btn active-normal" data-mode="normal">Normal<br>(2 vs. 2)</button>
+          <button type="button" class="tab-btn" data-mode="solo">Solo<br>(1 vs. 3)</button>
+          <button type="button" class="tab-btn" data-mode="strafe">Strafe<br>(wie Solo)</button>
+        </div>
+
+        <!-- Solo gewonnen/verloren -->
+        <div id="soloOutcomeBox" class="solo-toggle hidden">
+          <button type="button" class="solo-btn active-won" data-solo-won="true">✓ Solo gewonnen (+3×)</button>
+          <button type="button" class="solo-btn" data-solo-won="false">✕ Solo verloren (−3×)</button>
+        </div>
+
+        <!-- Bei 5 oder 6 Spielern: aktive 4 wählen -->
+        <div id="activePlayersBox" class="hidden">
+          <div class="label-row">
+            <span style="color:#fde68a;">Wer spielt mit? (genau 4 wählen)</span>
+            <span id="activeCountText" class="tabular" style="color:#6ee7b7;font-weight:800;">4 / 4</span>
+          </div>
+          <div id="activePlayersButtons" class="chips"></div>
+        </div>
+
+        <!-- Gewinner / Solospieler / Strafe-Zahler -->
+        <div>
+          <div class="label-row">
+            <span id="winnerPrompt">Gewinner antippen (2 Spieler wählen):</span>
+            <span id="winnerCountBadge" class="tabular" style="color:#6ee7b7;font-weight:800;">0 / 2</span>
+          </div>
+          <div id="winnerButtons" class="winner-grid"></div>
+        </div>
+
+        <!-- Beträge & Bock -->
+        <div>
+          <div class="label-row">
+            <span>Betrag pro Verlierer:</span>
+            <button id="bockToggleBtn" type="button" class="bock-btn">⚡ Bock / Doppelt (×2)</button>
+          </div>
+          <div id="quickAmounts" class="amount-grid">
+            <button type="button" class="amt-btn tabular" data-amount="5">0,05 €</button>
+            <button type="button" class="amt-btn tabular" data-amount="10">0,10 €</button>
+            <button type="button" class="amt-btn tabular selected" data-amount="20">0,20 €</button>
+            <button type="button" class="amt-btn tabular" data-amount="25">0,25 €</button>
+            <button type="button" class="amt-btn tabular" data-amount="40">0,40 €</button>
+            <button type="button" class="amt-btn tabular" data-amount="50">0,50 €</button>
+            <button type="button" class="amt-btn tabular" data-amount="60">0,60 €</button>
+            <button type="button" class="amt-btn tabular" data-amount="100">1,00 €</button>
+            <button type="button" class="amt-btn tabular" data-amount="120">1,20 €</button>
+            <button type="button" class="amt-btn tabular" data-amount="200">2,00 €</button>
+            <button type="button" class="amt-btn tabular" data-amount="240">2,40 €</button>
+          </div>
+
+          <div class="input-row" style="margin-top:9px;">
+            <div class="input-wrap">
+              <input id="customAmountInput" class="text-input tabular" type="number" step="0.05" min="0.05" inputmode="decimal" placeholder="Sonderbetrag (z. B. 0,75)" />
+              <span class="input-unit">€</span>
+            </div>
+            <div id="payoutPreview" class="preview-box tabular">
+              Effektiv: <strong style="color:#fff;">0,20 €</strong> pro Verlierer
+            </div>
+          </div>
+        </div>
+
+        <!-- Buchen-Button -->
+        <button id="bookGameBtn" type="button" class="btn-book">
+          <span>Spiel buchen</span>
+          <span id="bookGameSummary" class="btn-book-pill tabular">0,20 €</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Spielverlauf -->
+    <section class="card">
+      <div class="section-head">
+        <h2 class="section-title">Spielverlauf</h2>
+        <button id="openSettlementBtn" type="button" class="btn-ghost" style="color:#6ee7b7;border-color:rgba(16,185,129,0.35);background:rgba(16,185,129,0.14);">Abrechnung</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+  </div>
+
+  <!-- Feste Fußzeile -->
+  <div class="footer-bar">
+    <div class="footer-inner">
+      <button id="footerSettlementBtn" type="button" class="btn-footer-primary">Abrechnung & Ausgleich</button>
+      <button id="footerResetBtn" type="button" class="btn-footer-reset">Neue Runde</button>
+    </div>
+  </div>
+
+  <!-- Modal: Spieler & Setup -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="modal-title">Spieler & Setup</h3>
+        <button id="closeSettingsBtn" type="button" class="btn-close">✕</button>
+      </div>
+
+      <div>
+        <div class="label-row"><span>Spieleranzahl</span></div>
+        <div class="tabs">
+          <button type="button" class="tab-btn player-count-btn" data-count="4">4 Spieler</button>
+          <button type="button" class="tab-btn player-count-btn" data-count="5">5 Spieler</button>
+          <button type="button" class="tab-btn player-count-btn" data-count="6">6 Spieler</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="label-row" for="startingCashInput"><span>Startgeld pro Spieler (€)</span></label>
+        <div class="input-wrap">
+          <input id="startingCashInput" class="text-input tabular" type="number" step="0.50" min="0" inputmode="decimal" />
+          <span class="input-unit">€</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="label-row"><span>Spielernamen</span></div>
+        <div id="playerNamesInputs" class="stack" style="gap:8px;"></div>
+      </div>
+
+      <button id="saveSettingsBtn" type="button" class="btn-book" style="padding:13px;">Speichern</button>
+    </div>
+  </div>
+
+  <!-- Modal: Abrechnung -->
+  <div id="settlementModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title">End-Abrechnung</h3>
+          <p class="subtitle" id="settlementSubtitle">Basis: 0 Spiele</p>
+        </div>
+        <button id="closeSettlementBtn" type="button" class="btn-close">✕</button>
+      </div>
+
+      <div>
+        <div class="label-row"><span style="color:#6ee7b7;text-transform:uppercase;font-weight:800;">Endstand (inkl. Startgeld)</span></div>
+        <div id="settlementStandings" class="stack" style="gap:7px;"></div>
+      </div>
+
+      <div>
+        <div class="label-row"><span style="color:#fde68a;text-transform:uppercase;font-weight:800;">Minimale Ausgleichszahlungen</span></div>
+        <div id="settlementTransfers" class="stack" style="gap:7px;"></div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="copySettlementBtn" type="button" class="btn-ghost" style="flex:1;padding:12px;">Als Text kopieren</button>
+        <button id="modalResetBtn" type="button" class="btn-footer-reset" style="flex:1;">Neue Runde</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Bestätigung -->
+  <div id="confirmModal" class="modal-backdrop hidden" style="align-items:center;padding:16px;">
+    <div class="modal-sheet" style="border-radius:20px;max-width:360px;">
+      <h3 id="confirmTitle" class="modal-title" style="font-size:16px;">Bestätigen</h3>
+      <p id="confirmMessage" style="margin:0;font-size:13px;color:var(--muted);line-height:1.45;"></p>
+      <div style="display:flex;gap:8px;">
+        <button id="confirmCancelBtn" type="button" class="btn-ghost" style="flex:1;padding:11px;">Abbrechen</button>
+        <button id="confirmOkBtn" type="button" class="btn-footer-reset" style="flex:1;background:#e11d48;color:#fff;border-color:transparent;">Ja, ausführen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'doko_kasse_state_v2';
+
+      const DEFAULT_STATE = {
+        playerCount: 4,
+        startingCashCents: 300,
+        players: [
+          { id: 0, name: 'Steffen' },
+          { id: 1, name: 'Dieter' },
+          { id: 2, name: 'Sascha' },
+          { id: 3, name: 'Rico' },
+          { id: 4, name: 'Spieler 5' },
+          { id: 5, name: 'Spieler 6' }
+        ],
+        games: []
+      };
+
+      let state = loadState();
+      let ui = {
+        mode: 'normal',
+        soloWon: true,
+        selectedAmountCents: 20,
+        isBock: false,
+        activeIds: [0, 1, 2, 3],
+        winnerIds: [],
+        tempPlayerCount: state.playerCount,
+        confirmCallback: null
+      };
+
+      function clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return clone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.players) || !Array.isArray(parsed.games)) {
+            return clone(DEFAULT_STATE);
+          }
+          return parsed;
+        } catch (e) {
+          return clone(DEFAULT_STATE);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          showToast('Speichern fehlgeschlagen', true);
+        }
+      }
+
+      function formatEuro(cents, showPlus) {
+        const val = (cents / 100).toFixed(2).replace('.', ',');
+        if (showPlus && cents > 0) return '+' + val + ' €';
+        return val + ' €';
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg, isError) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className = 'toast' + (isError ? ' error' : '');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.add('hidden');
+        }, 2100);
+      }
+
+      function openConfirm(title, message, cb) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        ui.confirmCallback = cb;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirmModal').classList.add('hidden');
+        ui.confirmCallback = null;
+      }
+
+      function calculateBalances() {
+        const net = {};
+        for (let i = 0; i < state.playerCount; i++) {
+          net[state.players[i].id] = 0;
+        }
+        state.games.forEach(function (g) {
+          Object.keys(g.deltas).forEach(function (pid) {
+            const id = Number(pid);
+            if (net[id] !== undefined) net[id] += g.deltas[pid];
+          });
+        });
+        return net;
+      }
+
+      function calculateTransfers(net) {
+        const debtors = [];
+        const creditors = [];
+        for (let i = 0; i < state.playerCount; i++) {
+          const p = state.players[i];
+          const b = net[p.id] || 0;
+          if (b < 0) debtors.push({ name: p.name, amount: -b });
+          else if (b > 0) creditors.push({ name: p.name, amount: b });
+        }
+        debtors.sort(function (a, b) { return b.amount - a.amount; });
+        creditors.sort(function (a, b) { return b.amount - a.amount; });
+        const out = [];
+        let i = 0, j = 0;
+        while (i < debtors.length && j < creditors.length) {
+          const pay = Math.min(debtors[i].amount, creditors[j].amount);
+          if (pay > 0) out.push({ from: debtors[i].name, to: creditors[j].name, amount: pay });
+          debtors[i].amount -= pay;
+          creditors[j].amount -= pay;
+          if (debtors[i].amount === 0) i++;
+          if (creditors[j].amount === 0) j++;
+        }
+        return out;
+      }
+
+      function syncActiveIds() {
+        const valid = state.players.slice(0, state.playerCount).map(function (p) { return p.id; });
+        if (state.playerCount === 4) {
+          ui.activeIds = valid;
+        } else {
+          ui.activeIds = ui.activeIds.filter(function (id) { return valid.indexOf(id) !== -1; });
+          for (let k = 0; k < valid.length && ui.activeIds.length < 4; k++) {
+            if (ui.activeIds.indexOf(valid[k]) === -1) ui.activeIds.push(valid[k]);
+          }
+        }
+        ui.winnerIds = ui.winnerIds.filter(function (id) { return ui.activeIds.indexOf(id) !== -1; });
+      }
+
+      function effectiveCents() {
+        return ui.selectedAmountCents * (ui.isBock ? 2 : 1);
+      }
+
+      function renderAll() {
+        syncActiveIds();
+        const net = calculateBalances();
+        const expected = state.playerCount * state.startingCashCents;
+        let actual = 0;
+        for (let i = 0; i < state.playerCount; i++) {
+          actual += state.startingCashCents + (net[state.players[i].id] || 0);
+        }
+        const ok = expected === actual;
+
+        document.getElementById('headerSubtitle').textContent =
+          state.games.length + ' ' + (state.games.length === 1 ? 'Spiel' : 'Spiele') + ' • Startgeld ' + formatEuro(state.startingCashCents);
+
+        const badge = document.getElementById('checksumBadge');
+        badge.className = 'badge tabular ' + (ok ? 'badge-ok' : 'badge-err');
+        badge.innerHTML = '<span class="dot"></span><span>Summe: ' + formatEuro(actual) + (ok ? ' (OK)' : ' (Diff!)') + '</span>';
+
+        const grid = document.getElementById('playersGrid');
+        grid.className = 'players-grid ' + (state.playerCount === 4 ? 'cols-4' : 'cols-3');
+        grid.innerHTML = state.players.slice(0, state.playerCount).map(function (p) {
+          const n = net[p.id] || 0;
+          const total = state.startingCashCents + n;
+          const paused = state.playerCount > 4 && ui.activeIds.indexOf(p.id) === -1;
+          const cls = n > 0 ? 'delta-pos' : (n < 0 ? 'delta-neg' : 'delta-zero');
+          return (
+            '<div class="player-card' + (paused ? ' paused' : '') + '">' +
+              '<div class="player-top">' +
+                '<span class="player-name">' + escapeHtml(p.name) + '</span>' +
+                (paused ? '<span class="pause-tag">Pause</span>' : '') +
+              '</div>' +
+              '<div>' +
+                '<div class="player-balance tabular">' + formatEuro(total) + '</div>' +
+                '<div class="delta-pill tabular ' + cls + '" style="margin-top:6px;">' + formatEuro(n, true) + '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        document.getElementById('undoBtn').disabled = state.games.length === 0;
+
+        // Mode tabs
+        document.querySelectorAll('.tab-btn[data-mode]').forEach(function (btn) {
+          const m = btn.getAttribute('data-mode');
+          btn.className = 'tab-btn' + (m === ui.mode ? ' active-' + m : '');
+        });
+
+        // Solo outcome
+        const soloBox = document.getElementById('soloOutcomeBox');
+        if (ui.mode === 'solo') {
+          soloBox.classList.remove('hidden');
+          document.querySelectorAll('.solo-btn').forEach(function (btn) {
+            const won = btn.getAttribute('data-solo-won') === 'true';
+            btn.className = 'solo-btn' + (won === ui.soloWon ? (won ? ' active-won' : ' active-lost') : '');
+          });
+        } else {
+          soloBox.classList.add('hidden');
+        }
+
+        // Active players selector for 5/6
+        const activeBox = document.getElementById('activePlayersBox');
+        if (state.playerCount > 4) {
+          activeBox.classList.remove('hidden');
+          document.getElementById('activeCountText').textContent = ui.activeIds.length + ' / 4';
+          document.getElementById('activePlayersButtons').innerHTML = state.players.slice(0, state.playerCount).map(function (p) {
+            const sel = ui.activeIds.indexOf(p.id) !== -1;
+            return '<button type="button" class="chip-btn' + (sel ? ' selected' : '') + '" data-active-id="' + p.id + '">' + escapeHtml(p.name) + '</button>';
+          }).join('');
+        } else {
+          activeBox.classList.add('hidden');
+        }
+
+        // Winner selection
+        const needed = ui.mode === 'normal' ? 2 : 1;
+        const isPenalty = ui.mode === 'strafe' || (ui.mode === 'solo' && !ui.soloWon);
+        document.getElementById('winnerPrompt').textContent =
+          ui.mode === 'normal' ? 'Gewinner antippen (2 Spieler wählen):' :
+          ui.mode === 'strafe' ? 'Bestraften Spieler antippen (zahlt 3×):' :
+          (ui.soloWon ? 'Solospieler antippen (hat gewonnen):' : 'Solospieler antippen (hat verloren):');
+        document.getElementById('winnerCountBadge').textContent = ui.winnerIds.length + ' / ' + needed;
+
+        document.getElementById('winnerButtons').innerHTML = ui.activeIds.map(function (id) {
+          const p = state.players.find(function (x) { return x.id === id; });
+          if (!p) return '';
+          const sel = ui.winnerIds.indexOf(id) !== -1;
+          const selClass = sel ? (isPenalty ? ' selected-lose' : ' selected-win') : '';
+          const icon = sel ? (isPenalty ? (ui.mode === 'strafe' ? '⚠️ ' : '✕ ') : '🏆 ') : '';
+          return '<button type="button" class="winner-btn' + selClass + '" data-winner-id="' + id + '">' + icon + escapeHtml(p.name) + '</button>';
+        }).join('');
+
+        // Bock
+        document.getElementById('bockToggleBtn').className = 'bock-btn' + (ui.isBock ? ' active' : '');
+
+        // Quick amounts
+        const recNormal = [5, 10, 20, 40];
+        const recSolo = [25, 50, 60, 100, 120, 200, 240];
+        document.querySelectorAll('.amt-btn').forEach(function (btn) {
+          const amt = Number(btn.getAttribute('data-amount'));
+          const sel = amt === ui.selectedAmountCents;
+          const rec = (ui.mode === 'normal' && recNormal.indexOf(amt) !== -1) ||
+                      (ui.mode === 'solo' && recSolo.indexOf(amt) !== -1) ||
+                      (ui.mode === 'strafe' && amt === 25);
+          btn.className = 'amt-btn tabular' + (sel ? ' selected' : (rec ? ' recommended' : ''));
+        });
+
+        const eff = effectiveCents();
+        const prev = document.getElementById('payoutPreview');
+        if (ui.mode === 'solo') {
+          prev.innerHTML = ui.soloWon
+            ? 'Solo gewonnen: <strong style="color:#6ee7b7;">' + formatEuro(eff * 3, true) + '</strong> • andere 3 je <strong style="color:#fda4af;">' + formatEuro(-eff) + '</strong>'
+            : 'Solo verloren: <strong style="color:#fda4af;">' + formatEuro(-eff * 3) + '</strong> • andere 3 je <strong style="color:#6ee7b7;">' + formatEuro(eff, true) + '</strong>';
+        } else if (ui.mode === 'strafe') {
+          prev.innerHTML = 'Strafe: Zahler <strong style="color:#fda4af;">' + formatEuro(-eff * 3) + '</strong> • andere 3 je <strong style="color:#6ee7b7;">' + formatEuro(eff, true) + '</strong>';
+        } else {
+          prev.innerHTML = 'Effektiv: <strong style="color:#fff;">' + formatEuro(eff) + '</strong> pro Verlierer' + (ui.isBock ? ' (Bock ×2)' : '');
+        }
+        document.getElementById('bookGameSummary').textContent = formatEuro(eff) + (ui.isBock ? ' ×2' : '');
+
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const list = document.getElementById('historyList');
+        if (state.games.length === 0) {
+          list.innerHTML = '<div class="empty-state">Noch keine Spiele gebucht. Wähle oben Gewinner & Betrag aus.</div>';
+          return;
+        }
+        function nameOf(id) {
+          const p = state.players.find(function (x) { return x.id === id; });
+          return p ? p.name : '?';
+        }
+        list.innerHTML = state.games.slice().reverse().map(function (g, idx) {
+          const num = state.games.length - idx;
+          const winDelta = g.winnerIds.length ? g.deltas[g.winnerIds[0]] : g.effectiveAmountCents;
+          const loseDelta = g.loserIds.length ? g.deltas[g.loserIds[0]] : -g.effectiveAmountCents;
+          const modeLabel = g.mode === 'solo' ? 'Solo' : (g.mode === 'strafe' ? 'Strafe' : 'Normal');
+          const modeCls = g.mode === 'solo' ? 'tag-solo' : (g.mode === 'strafe' ? 'tag-strafe' : 'tag-normal');
+          return (
+            '<div class="history-item">' +
+              '<div style="min-width:0;flex:1;">' +
+                '<div class="history-meta">' +
+                  '<strong style="color:#6ee7b7;" class="tabular">#' + num + '</strong>' +
+                  '<span class="tag ' + modeCls + '">' + modeLabel + '</span>' +
+                  (g.isBock ? '<span class="tag tag-bock">Bock ×2</span>' : '') +
+                  '<strong class="tabular">' + formatEuro(g.effectiveAmountCents) + '</strong>' +
+                '</div>' +
+                '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+                  '<span style="color:#6ee7b7;font-weight:700;">' + escapeHtml(g.winnerIds.map(nameOf).join(', ')) + ' (' + formatEuro(winDelta, true) + ')</span>' +
+                  '<span style="color:rgba(255,255,255,0.4);"> vs </span>' +
+                  '<span style="color:#fda4af;font-weight:700;">' + escapeHtml(g.loserIds.map(nameOf).join(', ')) + ' (' + formatEuro(loseDelta, true) + ')</span>' +
+                '</div>' +
+              '</div>' +
+              '<button type="button" class="btn-del" data-del-id="' + g.id + '" aria-label="Löschen">🗑</button>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function bookGame() {
+        if (ui.activeIds.length !== 4) {
+          showToast('Bitte genau 4 aktive Spieler wählen', true);
+          return;
+        }
+        const needed = ui.mode === 'normal' ? 2 : 1;
+        if (ui.winnerIds.length !== needed) {
+          showToast(ui.mode === 'normal' ? 'Bitte 2 Gewinner antippen' : (ui.mode === 'strafe' ? 'Bitte Zahler antippen' : 'Bitte Solospieler antippen'), true);
+          return;
+        }
+        const eff = effectiveCents();
+        if (!eff || eff <= 0) {
+          showToast('Bitte gültigen Betrag eingeben', true);
+          return;
+        }
+        const selected = ui.winnerIds.slice();
+        const others = ui.activeIds.filter(function (id) { return selected.indexOf(id) === -1; });
+        let winnerIds = [], loserIds = [];
+        const deltas = {};
+
+        if (ui.mode === 'normal') {
+          winnerIds = selected;
+          loserIds = others;
+          winnerIds.forEach(function (id) { deltas[id] = eff; });
+          loserIds.forEach(function (id) { deltas[id] = -eff; });
+        } else if (ui.mode === 'solo' && ui.soloWon) {
+          winnerIds = selected;
+          loserIds = others;
+          deltas[winnerIds[0]] = eff * 3;
+          loserIds.forEach(function (id) { deltas[id] = -eff; });
+        } else {
+          loserIds = selected;
+          winnerIds = others;
+          deltas[loserIds[0]] = -eff * 3;
+          winnerIds.forEach(function (id) { deltas[id] = eff; });
+        }
+
+        state.games.push({
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          mode: ui.mode,
+          baseAmountCents: ui.selectedAmountCents,
+          isBock: ui.isBock,
+          effectiveAmountCents: eff,
+          activeIds: ui.activeIds.slice(),
+          winnerIds: winnerIds,
+          loserIds: loserIds,
+          deltas: deltas
+        });
+        saveState();
+        ui.winnerIds = [];
+        ui.isBock = false;
+        renderAll();
+        showToast('Spiel #' + state.games.length + ' gebucht!');
+      }
+
+      function openSettings() {
+        ui.tempPlayerCount = state.playerCount;
+        document.getElementById('startingCashInput').value = (state.startingCashCents / 100).toFixed(2);
+        renderSettings();
+        document.getElementById('settingsModal').classList.remove('hidden');
+      }
+
+      function renderSettings() {
+        document.querySelectorAll('.player-count-btn').forEach(function (btn) {
+          const c = Number(btn.getAttribute('data-count'));
+          btn.className = 'tab-btn player-count-btn' + (c === ui.tempPlayerCount ? ' active-normal' : '');
+        });
+        let html = '';
+        for (let i = 0; i < ui.tempPlayerCount; i++) {
+          html += (
+            '<div class="name-row">' +
+              '<span class="name-idx">' + (i + 1) + '.</span>' +
+              '<input type="text" class="text-input" data-name-idx="' + i + '" value="' + escapeHtml(state.players[i].name) + '" maxlength="20" style="padding-right:12px;" />' +
+            '</div>'
+          );
+        }
+        document.getElementById('playerNamesInputs').innerHTML = html;
+      }
+
+      function saveSettings() {
+        const cashVal = parseFloat(String(document.getElementById('startingCashInput').value).replace(',', '.'));
+        if (isNaN(cashVal) || cashVal < 0) {
+          showToast('Ungültiges Startgeld', true);
+          return;
+        }
+        state.playerCount = ui.tempPlayerCount;
+        state.startingCashCents = Math.round(cashVal * 100);
+        document.querySelectorAll('[data-name-idx]').forEach(function (inp) {
+          const idx = Number(inp.getAttribute('data-name-idx'));
+          state.players[idx].name = inp.value.trim() || ('Spieler ' + (idx + 1));
+        });
+        saveState();
+        document.getElementById('settingsModal').classList.add('hidden');
+        renderAll();
+        showToast('Gespeichert');
+      }
+
+      function openSettlement() {
+        const net = calculateBalances();
+        const transfers = calculateTransfers(net);
+        document.getElementById('settlementSubtitle').textContent =
+          'Basis: ' + state.games.length + ' ' + (state.games.length === 1 ? 'Spiel' : 'Spiele') + ' • Startgeld ' + formatEuro(state.startingCashCents);
+
+        const sorted = state.players.slice(0, state.playerCount).map(function (p) {
+          const n = net[p.id] || 0;
+          return { name: p.name, net: n, total: state.startingCashCents + n };
+        }).sort(function (a, b) { return b.net - a.net; });
+
+        document.getElementById('settlementStandings').innerHTML = sorted.map(function (p) {
+          const col = p.net > 0 ? '#6ee7b7' : (p.net < 0 ? '#fda4af' : 'rgba(255,255,255,0.6)');
+          return (
+            '<div class="settlement-row">' +
+              '<strong>' + escapeHtml(p.name) + '</strong>' +
+              '<div class="tabular" style="display:flex;gap:12px;align-items:center;">' +
+                '<span style="font-size:12px;font-weight:700;color:' + col + ';">' + formatEuro(p.net, true) + '</span>' +
+                '<strong style="min-width:68px;text-align:right;">' + formatEuro(p.total) + '</strong>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        const tBox = document.getElementById('settlementTransfers');
+        if (transfers.length === 0) {
+          tBox.innerHTML = '<div class="settlement-row" style="justify-content:center;color:#6ee7b7;font-weight:700;">Alles ausgeglichen – keine Zahlung nötig!</div>';
+        } else {
+          tBox.innerHTML = transfers.map(function (t) {
+            return (
+              '<div class="transfer-row">' +
+                '<div><strong style="color:#fda4af;">' + escapeHtml(t.from) + '</strong> <span style="color:var(--muted);">zahlt an</span> <strong style="color:#6ee7b7;">' + escapeHtml(t.to) + '</strong></div>' +
+                '<strong class="tabular" style="color:#fde68a;">' + formatEuro(t.amount) + '</strong>' +
+              '</div>'
+            );
+          }).join('');
+        }
+        document.getElementById('settlementModal').classList.remove('hidden');
+      }
+
+      function copySettlement() {
+        const net = calculateBalances();
+        const transfers = calculateTransfers(net);
+        const lines = ['Doko Kasse Abrechnung (' + state.games.length + ' Spiele, Startgeld ' + formatEuro(state.startingCashCents) + ')', '--- Endstände ---'];
+        state.players.slice(0, state.playerCount).forEach(function (p) {
+          const n = net[p.id] || 0;
+          lines.push(p.name + ': ' + formatEuro(state.startingCashCents + n) + ' (' + formatEuro(n, true) + ')');
+        });
+        lines.push('--- Ausgleich ---');
+        if (transfers.length === 0) lines.push('Alles ausgeglichen.');
+        else transfers.forEach(function (t) { lines.push(t.from + ' zahlt ' + formatEuro(t.amount) + ' an ' + t.to); });
+
+        const ta = document.createElement('textarea');
+        ta.value = lines.join('\n');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Abrechnung kopiert!');
+        } catch (e) {
+          showToast('Kopieren fehlgeschlagen', true);
+        }
+        document.body.removeChild(ta);
+      }
+
+      function promptReset() {
+        openConfirm('Neue Runde starten?', 'Alle gebuchten Spiele werden gelöscht. Namen und Startgeld bleiben erhalten.', function () {
+          state.games = [];
+          ui.winnerIds = [];
+          ui.isBock = false;
+          saveState();
+          document.getElementById('settlementModal').classList.add('hidden');
+          renderAll();
+          showToast('Neue Runde gestartet');
+        });
+      }
+
+      // Events
+      document.querySelectorAll('.tab-btn[data-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          ui.mode = btn.getAttribute('data-mode');
+          ui.winnerIds = [];
+          document.getElementById('customAmountInput').value = '';
+          if (ui.mode === 'strafe') ui.selectedAmountCents = 25;
+          else if (ui.mode === 'solo' && [25, 50, 60, 100, 120, 200, 240].indexOf(ui.selectedAmountCents) === -1) ui.selectedAmountCents = 25;
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.solo-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          ui.soloWon = btn.getAttribute('data-solo-won') === 'true';
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.amt-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          ui.selectedAmountCents = Number(btn.getAttribute('data-amount'));
+          document.getElementById('customAmountInput').value = '';
+          renderAll();
+        });
+      });
+
+      document.getElementById('customAmountInput').addEventListener('input', function (e) {
+        const v = parseFloat(String(e.target.value).replace(',', '.'));
+        if (!isNaN(v) && v > 0) {
+          ui.selectedAmountCents = Math.round(v * 100);
+          renderAll();
+        }
+      });
+
+      document.getElementById('bockToggleBtn').addEventListener('click', function () {
+        ui.isBock = !ui.isBock;
+        renderAll();
+      });
+
+      document.body.addEventListener('click', function (e) {
+        const actBtn = e.target.closest('[data-active-id]');
+        if (actBtn) {
+          const id = Number(actBtn.getAttribute('data-active-id'));
+          const idx = ui.activeIds.indexOf(id);
+          if (idx !== -1) {
+            ui.activeIds.splice(idx, 1);
+            ui.winnerIds = ui.winnerIds.filter(function (x) { return x !== id; });
+          } else {
+            if (ui.activeIds.length >= 4) { showToast('Maximal 4 aktive Spieler', true); return; }
+            ui.activeIds.push(id);
+          }
+          renderAll();
+          return;
+        }
+        const winBtn = e.target.closest('[data-winner-id]');
+        if (winBtn) {
+          const id = Number(winBtn.getAttribute('data-winner-id'));
+          const needed = ui.mode === 'normal' ? 2 : 1;
+          const idx = ui.winnerIds.indexOf(id);
+          if (idx !== -1) ui.winnerIds.splice(idx, 1);
+          else {
+            if (ui.winnerIds.length >= needed) ui.winnerIds.shift();
+            ui.winnerIds.push(id);
+          }
+          renderAll();
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-id]');
+        if (delBtn) {
+          const gid = Number(delBtn.getAttribute('data-del-id'));
+          openConfirm('Spiel löschen?', 'Diese Runde wird entfernt und alle Stände werden neu berechnet.', function () {
+            state.games = state.games.filter(function (g) { return g.id !== gid; });
+            saveState();
+            renderAll();
+            showToast('Spiel gelöscht');
+          });
+          return;
+        }
+        const cntBtn = e.target.closest('.player-count-btn');
+        if (cntBtn) {
+          ui.tempPlayerCount = Number(cntBtn.getAttribute('data-count'));
+          renderSettings();
+        }
+      });
+
+      document.getElementById('bookGameBtn').addEventListener('click', bookGame);
+      document.getElementById('undoBtn').addEventListener('click', function () {
+        if (!state.games.length) return;
+        state.games.pop();
+        saveState();
+        renderAll();
+        showToast('Letztes Spiel rückgängig gemacht');
+      });
+
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+      document.getElementById('closeSettingsBtn').addEventListener('click', function () { document.getElementById('settingsModal').classList.add('hidden'); });
+      document.getElementById('saveSettingsBtn').addEventListener('click', saveSettings);
+
+      document.getElementById('openSettlementBtn').addEventListener('click', openSettlement);
+      document.getElementById('footerSettlementBtn').addEventListener('click', openSettlement);
+      document.getElementById('closeSettlementBtn').addEventListener('click', function () { document.getElementById('settlementModal').classList.add('hidden'); });
+      document.getElementById('copySettlementBtn').addEventListener('click', copySettlement);
+
+      document.getElementById('footerResetBtn').addEventListener('click', promptReset);
+      document.getElementById('modalResetBtn').addEventListener('click', promptReset);
+
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+      document.getElementById('confirmOkBtn').addEventListener('click', function () {
+        const cb = ui.confirmCallback;
+        closeConfirm();
+        if (cb) cb();
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
