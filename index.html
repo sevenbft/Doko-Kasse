@@ -196,8 +196,8 @@
         <div class="stat-lbl">Geber</div>
       </div>
       <div class="stat-box">
-        <div class="stat-val" id="checksumDisplay">0,00 €</div>
-        <div class="stat-lbl">Check-Summe</div>
+        <div class="stat-val" id="roundDisplay">1</div>
+        <div class="stat-lbl" id="roundLabel">Runde (alle 4)</div>
       </div>
     </div>
 
@@ -281,20 +281,20 @@
 
   <script>
     const AMOUNTS = [0.05, 0.10, 0.20, 0.25, 0.40, 0.50, 0.60, 0.80, 1.00, 1.20, 2.00, 2.40];
-    const STORAGE_KEY = 'doko_kasse_v4';
+    const STORAGE_KEY = 'doko_kasse_v6';
 
     let state = {
       players: ['Steffen', 'Dieter', 'Sascha', 'Rico'],
       startMoneyCents: 300,
       dealerIndex: 0,
-      history: [] // { id, type: 'normal'|'solo'|'strafe'|'verworfen', gameNo, amountCents, bock, soloWin, deltas: [], prevDealer }
+      history: []
     };
 
     let mode = 'normal';
     let selectedAmountCents = 20;
     let bock = false;
     let soloWin = true;
-    let selectedPlayers = []; // Bei 'verworfen': [verwerfer, gewinner1, gewinner2]
+    let selectedPlayers = [];
 
     function fmt(cents) {
       const sign = cents < 0 ? '-' : '';
@@ -341,6 +341,11 @@
 
     function getGameCount() {
       return state.history.filter(h => h.type !== 'strafe').length;
+    }
+
+    function getRoundNumber(games) {
+      const n = Math.max(1, state.players.length);
+      return Math.floor(games / n) + 1;
     }
 
     function renderAmounts() {
@@ -514,7 +519,6 @@
         deltas[verwerfer] = -base * 2;
         deltas[w1] = base;
         deltas[w2] = base;
-        // Der vierte aktive Mitspieler bleibt bei 0
       }
 
       const prevDealer = state.dealerIndex;
@@ -598,12 +602,12 @@
 
     function renderAll() {
       const n = state.players.length;
+      const games = getGameCount();
       document.getElementById('tableInfo').textContent = `${n} Spieler · Start ${fmt(state.startMoneyCents)}`;
-      document.getElementById('gameCount').textContent = getGameCount();
+      document.getElementById('gameCount').textContent = games;
       document.getElementById('dealerDisplay').textContent = state.players[state.dealerIndex] || '–';
-      const bal = getBalancesCents();
-      const sum = bal.reduce((a, b) => a + b, 0);
-      document.getElementById('checksumDisplay').textContent = fmt(sum);
+      document.getElementById('roundDisplay').textContent = getRoundNumber(games);
+      document.getElementById('roundLabel').textContent = `Runde (alle ${n})`;
       document.getElementById('nextDealerBtn').style.display = n > 4 ? 'inline-block' : 'none';
       renderPlayers();
       renderAmounts();
